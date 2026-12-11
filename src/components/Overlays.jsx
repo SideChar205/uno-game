@@ -162,13 +162,14 @@ export function ChoiceDialog({ kicker, title, options, onCancel }) {
 }
 
 // standings: set when the game went to Deathmatch (or was decided on points) - see scoreGame in rules.js
-export function GameOver({ winner, players, standings, winnerScore, reason, onRestart, onQuit, onBackToRoom, online }) {
+export function GameOver({ winner, coWinners = [], players, standings, winnerScore, reason, onRestart, onQuit, onBackToRoom, online }) {
   return (
     <div className="overlay">
       <Confetti />
       <div className="modal pop">
         <div className="trophy">🏆</div>
         <h2 className="big">{winner.name} wins!</h2>
+        {coWinners.length > 0 && <p className="muted small end-reason">...together with {coWinners.map((p) => p.name).join(' and ')}</p>}
         {standings && (
           <>
             <p className="muted small end-reason">

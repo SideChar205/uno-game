@@ -26,6 +26,7 @@ export const VALUES = {
   wild10: { name: 'Wild Draw Ten', wild: true, draw: 10, text: 'Pick the color; the next player draws 10.' },
   roulette: { name: 'Wild Color Roulette', wild: true, roulette: true, text: 'The NEXT player picks a color, then reveals cards until they get that color (wilds do not count). They keep them all and lose their turn.' },
   wildhitfire: { name: 'Wild Hit-Fire', wild: true, hitFire: true, text: 'Pick the color; the next player hits the launcher until it fires.' },
+  wildliar: { name: "Wild Liar's Challenge", wild: true, wlc: true, text: "Always played face up. Pick a color: everyone else puts a card face down and says it is that color. You may challenge them." },
   wildallhit: { name: 'Wild All Hit', wild: true, allHit: true, text: 'Pick the color; everyone else hits the launcher once.' },
 }
 
@@ -34,7 +35,7 @@ export const VALUES = {
 const POINTS = {
   draw1: 1, draw2: 2, draw4: 4, draw5: 5,
   wilddraw2: 2, wild4: 4, wildrev4: 4, wild6: 6, wild10: 10,
-  wild: 10, wilddrawcolor: 10, roulette: 10, wildhitfire: 10, wildallhit: 10,
+  wild: 10, wilddrawcolor: 10, roulette: 10, wildhitfire: 10, wildallhit: 10, wildliar: 10,
 }
 export const cardPoints = (f) => (isNumber(f) ? Number(f.value) : POINTS[f.value] ?? 5)
 

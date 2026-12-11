@@ -136,6 +136,7 @@ const LOOK = {
   roulette: { corner: '?', text: '?' },
   wildhitfire: { corner: 'HF', icon: 'target', sub: 'FIRE' },
   wildallhit: { corner: 'AH', text: 'ALL', sub: 'HIT' },
+  wildliar: { corner: '?!', text: '?!', sub: 'LIAR' },
 }
 
 const ICON_CORNERS = ['skip', 'reverse', 'trade', 'flip', 'wheel']
@@ -178,6 +179,16 @@ function Center({ f }) {
 // faceDown shows the back. onClick makes it clickable.
 // rules: the game's rules, so cards can show special powers (like Seven-O on 7 and 0)
 export default function Card({ card, side = 'light', rules, faceDown, peek, playable, jumpable, dim, flipIn, onClick }) {
+  // Liar's UNO: a card played face down shows its back, and what its player SAID it is
+  if (!faceDown && card?.faceDown) {
+    const said = card.claim
+    return (
+      <div className="card back claimed" title={said ? `Face down. They said: ${label(said)}` : 'Face down'}>
+        <span className="back-mark">★</span>
+        {said && <span className={`claim-tag ${said.color}`}>{label(said)}</span>}
+      </div>
+    )
+  }
   if (faceDown) {
     // the table sets --back-img when there is an image for this mode's back (see Game.jsx)
     return (
@@ -192,7 +203,8 @@ export default function Card({ card, side = 'light', rules, faceDown, peek, play
   const image = cardImage(f)
   const special = specialOf(f, rules)
   // hover text: the card's name and what it does
-  const tip = [label(f), m.text, special && `${special.name}: ${special.text}`, card.flex && `Flex: can become ${card.flex} while your power is charged.`]
+  const liar = !!rules?.liar && card.liar === true
+  const tip = [label(f), m.text, special && `${special.name}: ${special.text}`, card.flex && `Flex: can become ${card.flex} while your power is charged.`, liar && "Liar's Card: played face down. Say what it is, truthfully or not."]
     .filter(Boolean)
     .join('\n')
   const classes = [
@@ -210,6 +222,7 @@ export default function Card({ card, side = 'light', rules, faceDown, peek, play
     dim && 'dim',
     flipIn && 'flip-in',
     special && 'has-special',
+    liar && 'is-liar',
   ]
     .filter(Boolean)
     .join(' ')
@@ -237,6 +250,11 @@ export default function Card({ card, side = 'light', rules, faceDown, peek, play
       {special && (
         <span className="rule-badge" title={`${special.name}: ${special.text}`}>
           <Icon name={special.icon} small />
+        </span>
+      )}
+      {liar && (
+        <span className="liar-badge" title="Liar's Card: played face down">
+          🎭
         </span>
       )}
       {card.flex && (

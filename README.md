@@ -46,6 +46,7 @@ To use your own PeerJS server instead of the public one, start the app with
 | **No Mercy** | 2-6 | 168 cards: +6, +10, colored +4, Wild Reverse +4, Skip Everyone, Discard All, Color Roulette. Stacking, 7-0 and draw-until-playable always on. Settings: **card limit** (15 / 25 / 35 / no limit), **starting hand** (7 / 10 / 15), **Jump-in**. |
 | **Flip** | 2-10 | 112 double-sided cards. Light side: Draw One, Wild Draw Two. A **Flip** card turns everything to the Dark side: Draw Five, Skip Everyone, Wild Draw Color. You can see the other side of everyone else's cards |
 | **Attack** | 2-10 | No drawing: hit the launcher, which fires 0-6 random cards. Hit 2, Discard All, Trade Hands, Wild Hit-Fire, Wild All Hit |
+| **Liar's UNO** | 2-10 | 112 cards. Based on Mattel's Liar's UNO sheet (JLH43). Number cards come as a Regular Card (played face up) and a **Liar's Card** (played **face down** while you say what it is, truth or bluff). Action cards and Wild Draw 4 are all Liar's Cards. Anyone can call **Liar!** before the card takes effect: caught lying, take it back and draw 1; wrong, the challenger draws 1. **Wild Liar's Challenge** (always face up): everyone else puts a card face down and says it is the color you picked, and you challenge them one by one. Can't play? Draw 1. 7 swaps hands and 0 passes all hands (can be turned off). The sheet's optional 500-point scoring is not included |
 | **Flex** | 2-6 | Some cards have a flex color. While your power is charged you can play them as that color, and flexed actions hit everyone. Drawing recharges your power. *Our own take on UNO Flex: the official card list may differ* |
 
 ### Deathmatch phase (every mode)
@@ -82,6 +83,7 @@ src/
     Game.jsx      the table: opponents, piles, your hand
     Card.jsx      one card (uses an image from src/assets/cards/ if there is one)
     Seat.jsx      one opponent
+    LiarPanels.jsx  Liar's UNO: say what a face-down card is, the Liar! bar, Wild Liar's Challenge
     Overlays.jsx  color picker, choice dialog (swap target, flex), winner screen
     ModePicker.jsx  mode tabs + the detail card with sample cards and rules
   online/

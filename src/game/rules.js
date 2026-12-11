@@ -7,7 +7,10 @@
 //   - when someone empties their hand they win, and everyone's leftover cards are scored (see cardPoints in deck.js).
 //   - it lasts at most DEATHMATCH_TURNS turns; then the fewest points wins.
 // Each mode (see modes.js) has its own deck and turns rules on through state.rules:
-//   stacking, sevenO, drawUntil, jumpIn, mercy (card limit), flip, launcher, flex
+//   stacking, sevenO, drawUntil, drawOne, jumpIn, mercy (card limit), flip, launcher, flex, liar
+// Liar's UNO (rules.liar): "Liar's Cards" are played FACE DOWN with a spoken claim (state.claim). The next player (or anyone)
+//   may challenge it before it takes effect (ACCEPT / CHALLENGE). The Wild Liar's Challenge card starts state.wlc
+//   (WLC_SUBMIT, WLC_CHALLENGE, WLC_STOP).
 import { COLORS, DARK_COLORS, meta, face, otherSide, isNumber, label, shuffle, cardPoints } from './deck.js'
 import { MODES } from './modes.js'
 
@@ -18,7 +21,8 @@ export const DEATHMATCH_TURNS = 50
 // ---------- Helpers the UI and bots use too ----------
 
 export const topCard = (s) => s.discard[s.discard.length - 1]
-export const faceOf = (s, card) => face(card, s.side)
+// a face-down Liar's Card counts as whatever its player CLAIMED it is (card.claim), not what it really is
+export const faceOf = (s, card) => card.claim ?? face(card, s.side)
 export const colorsFor = (side) => (side === 'dark' ? DARK_COLORS : COLORS)
 export const activePlayers = (s) => s.players.map((_, i) => i).filter((i) => !s.players[i].out)
 
@@ -42,7 +46,7 @@ export function canCallUno(s, playerIndex) {
 
 // Free drawing (every mode): on your turn draw as many cards as you like (Attack: hit the launcher as often as you like),
 // play any playable card, or pass once you've drawn. Only Classic's optional "Draw until you can play" works differently.
-export const freeDraw = (s) => !s.rules.drawUntil
+export const freeDraw = (s) => !s.rules.drawUntil && !s.rules.drawOne
 
 // Catching: forget to call UNO and the others have a few seconds to hit Catch! on you
 export const UNO_CATCH_MS = 5000
@@ -57,7 +61,9 @@ export function catchOpen(s) {
 }
 
 export function canPlay(card, s, player) {
-  if (s.roulette) return false
+  if (s.roulette || s.claim || s.wlc) return false
+  // Liar's UNO: a Liar's Card can always be played (face down), by telling the truth or by lying
+  if (s.rules.liar && card.liar) return true
   const f = faceOf(s, card)
   const m = meta(f.value)
   // a stacked penalty is waiting: only an equal or bigger draw card may answer it
@@ -90,8 +96,8 @@ export function canJumpIn(card, s, playerIndex) {
 }
 
 // What extra choices does playing this card need? (the UI asks a human; bots decide in bot.js)
-export function choicesNeeded(card, s) {
-  const f = faceOf(s, card)
+export function choicesNeeded(card, s, claim = null) {
+  const f = claim ?? faceOf(s, card)
   const m = meta(f.value)
   const flipsToWild = m.flip && meta(face(card, otherSide(s.side)).value).wild
   return {
@@ -100,6 +106,26 @@ export function choicesNeeded(card, s) {
     target: (s.rules.sevenO && f.value === '7') || m.trade,
   }
 }
+
+// ---------- Liar's UNO helpers ----------
+
+export const CLAIM_VALUES = [...Array.from({ length: 10 }, (_, i) => String(i)), 'skip', 'reverse', 'draw2']
+
+// Everything a player may SAY a face-down card is: anything that could legally go on the pile
+// (same color, or same number/symbol), or a Wild Draw 4
+export function claimOptions(s) {
+  const top = faceOf(s, topCard(s))
+  const out = []
+  for (const color of COLORS) for (const value of CLAIM_VALUES) if (color === s.currentColor || value === top.value) out.push({ color, value })
+  out.push({ color: 'wild', value: 'wild4' })
+  return out
+}
+export const sameFace = (a, b) => a.color === b.color && a.value === b.value
+export const claimLegal = (s, claim) => !!claim && claimOptions(s).some((o) => sameFace(o, claim))
+// is a Liar's Card telling the truth if it is claimed to be `claim`?
+export const claimIsTrue = (card, claim) => sameFace(card, claim)
+// the true face of a card also matches the top card: playing it face down would be honest
+export const honestClaim = (s, card) => (claimLegal(s, { color: card.color, value: card.value }) ? { color: card.color, value: card.value } : null)
 
 // Index of the active player `steps` seats away in the current direction (eliminated players are skipped)
 export function nextIndex(s, steps = 1, from = s.current) {
@@ -132,9 +158,15 @@ function addEvent(s, kind, text) {
   s.event = { id: s.eventId, kind, text }
 }
 
+// a card that was face down, back in a hand or the draw pile: forget the claim
+const plain = (c) => {
+  const { claim, faceDown, ...rest } = c
+  return rest
+}
+
 function reshuffle(s) {
   const top = s.discard.pop()
-  s.drawPile = shuffle(s.discard)
+  s.drawPile = shuffle(s.discard.map(plain))
   s.discard = [top]
 }
 
@@ -375,9 +407,13 @@ function play(s, cardId, opts = {}) {
   if (!freeDraw(s) && s.drawnCardId !== null && card.id !== s.drawnCardId) return null
   if (!canPlay(card, s, player)) return null
 
-  const f = faceOf(s, card)
+  // Liar's UNO: a Liar's Card goes down FACE DOWN with a claim of what it is
+  const liar = !!s.rules.liar && !!card.liar
+  const claim = liar ? opts.claim ?? honestClaim(s, card) : null
+  if (liar && !claimLegal(s, claim)) return null
+  const f = claim ?? faceOf(s, card) // what the card counts as (for matching and for its effect)
   const m = meta(f.value)
-  const need = choicesNeeded(card, s)
+  const need = choicesNeeded(card, s, claim)
   if (need.color && !need.color.includes(opts.color)) return null
   const flexing = s.rules.flex && !!card.flex && player.power && (opts.flex || needsFlex(card, s))
   if (opts.flex && !flexing) return null
@@ -395,11 +431,16 @@ function play(s, cardId, opts = {}) {
     s.discard.push(...same)
     if (same.length) addLog(s, `${player.name} discards ${same.length} more ${f.color} card${same.length === 1 ? '' : 's'}`)
   }
-  s.discard.push(card)
+  const prevColor = s.currentColor
+  s.discard.push(liar ? { ...card, faceDown: true, claim } : card)
   s.lastPlay = { by: s.current, cardId: card.id }
   s.stall = 0
 
-  if (flexing) {
+  if (liar) {
+    s.currentColor = m.wild ? opts.color : f.color
+    addLog(s, `${player.name} plays a card FACE DOWN and says: ${label(f)}${m.wild ? ` (${opts.color})` : ''}`)
+    addEvent(s, 'liar', `"${label(f)}"`)
+  } else if (flexing) {
     player.power = false
     s.currentColor = card.flex
     addLog(s, `${player.name} FLEXES ${label(f)} into ${card.flex}`)
@@ -413,8 +454,8 @@ function play(s, cardId, opts = {}) {
     if (m.wild && !m.draw) addEvent(s, 'color', opts.color)
   }
 
-  // win
-  if (player.hand.length === 0) {
+  // win (a face-down last card wins only once nobody challenges it: see resolveClaim)
+  if (!liar && player.hand.length === 0) {
     s.winner = s.current
     addLog(s, `${player.name} wins!`)
     if (s.deathmatch) scoreGame(s, 'Deathmatch')
@@ -426,11 +467,26 @@ function play(s, cardId, opts = {}) {
     s.unoCatch = { player: s.current, key: `${s.turn}-${s.current}`, until: Date.now() + UNO_CATCH_MS }
   }
 
-  // ----- card effects -----
+  if (liar) {
+    // the card waits: the next player (or anyone) may challenge it. Until then nothing happens.
+    s.claim = { by: s.current, card, claim, color: m.wild ? opts.color : null, prevColor, target }
+    s.drawnCardId = null
+    s.current = nextIndex(s, 1) // the next player decides: accept or challenge
+    setView(s)
+    return s
+  }
+
+  return applyEffects(s, card, f, m, opts, target, flexing)
+}
+
+// What a played card does. `f` is the face it counts as (a claimed face for a Liar's Card), `m` its meta.
+function applyEffects(s, card, f, m, opts, target, flexing) {
+  const player = s.players[s.current]
   const victim = nextIndex(s, 1)
 
-  // Flex: flexed actions hit everyone
-  if (flexing && m.draw) {
+  if (m.wlc) {
+    startWlc(s, opts.color)
+  } else if (flexing && m.draw) {
     for (const i of activePlayers(s)) if (i !== s.current) drawCards(s, i, m.draw)
     addLog(s, `Everyone else draws ${m.draw}`)
     addEvent(s, 'draw', `All +${m.draw}`)
@@ -540,6 +596,95 @@ function play(s, cardId, opts = {}) {
   return s
 }
 
+// ---------- Liar's UNO: challenging a face-down card ----------
+
+// The face-down card is decided: nobody challenged it, or somebody did.
+//   challenger === null: accepted. The card keeps what it claimed (truth or lie), and its effect happens.
+//   challenged and it was TRUE: the challenger draws 1 and the card's effect happens.
+//   challenged and it was a LIE: the player takes the card back, draws 1, and play moves on.
+function resolveClaim(s, challenger) {
+  const c = s.claim
+  const claimer = s.players[c.by]
+  const truth = claimIsTrue(c.card, c.claim)
+  s.claim = null
+  if (challenger !== null) {
+    const who = s.players[challenger]
+    if (truth) {
+      s.discard[s.discard.length - 1] = plain(c.card) // turned face up
+      addLog(s, `${who.name} challenged and was WRONG: it was really ${label(c.claim)}. ${who.name} draws 1`)
+      addEvent(s, 'liar', 'Truth!')
+      drawCards(s, challenger, 1)
+    } else {
+      s.discard.pop()
+      claimer.hand.push(plain(c.card))
+      s.currentColor = c.prevColor
+      addLog(s, `${who.name} challenged and caught ${claimer.name} LYING (${label(c.claim)}): the card goes back and ${claimer.name} draws 1`)
+      addEvent(s, 'liar', 'Liar!')
+      drawCards(s, c.by, 1)
+      s.current = c.by
+      advance(s, 1)
+      return s
+    }
+  } else {
+    addLog(s, `Nobody challenged ${claimer.name}'s ${label(c.claim)}`)
+  }
+
+  s.current = c.by
+  if (claimer.hand.length === 0) {
+    s.winner = c.by
+    addLog(s, `${claimer.name} wins!`)
+    if (s.deathmatch) scoreGame(s, 'Deathmatch')
+    return s
+  }
+  return applyEffects(s, c.card, c.claim, meta(c.claim.value), { color: c.color }, c.target, false)
+}
+
+// Wild Liar's Challenge: the player picked a color; everyone else puts a card face down and says it is that color.
+//   phase 'submit': waiting for every card.   phase 'challenge': the player may challenge them one by one.
+function startWlc(s, color) {
+  const by = s.current
+  const order = []
+  let i = by
+  for (let guard = 0; guard < s.players.length; guard++) {
+    i = nextIndex(s, 1, i)
+    if (i === by) break
+    if (s.players[i].hand.length > 0) order.push(i)
+  }
+  s.wlc = { by, color, phase: 'submit', order, cards: {}, remaining: [...order], revealed: {} }
+  addLog(s, `${s.players[by].name} plays Wild Liar's Challenge: everyone else puts a ${color} card face down`)
+  addEvent(s, 'liar', "Liar's Challenge!")
+  if (order.length === 0) finishWlc(s)
+  else wlcView(s)
+}
+
+// pass-and-play: show the table to the next human who still has to put a card down (then back to the player)
+function wlcView(s) {
+  const next = s.wlc.phase === 'submit' ? s.wlc.order.find((i) => !s.wlc.cards[i] && !s.players[i].isBot) : undefined
+  if (next !== undefined) s.viewer = next
+  else setView(s)
+}
+
+// cards go UNDER the Wild Liar's Challenge card (it stays on top)
+function tuckUnder(s, cards) {
+  s.discard.splice(s.discard.length - 1, 0, ...cards.map(plain))
+}
+
+function finishWlc(s) {
+  const by = s.wlc.by
+  s.wlc = null
+  const winners = activePlayers(s).filter((i) => s.players[i].hand.length === 0)
+  if (winners.length) {
+    s.winner = winners[0]
+    s.coWinners = winners
+    addLog(s, winners.length > 1 ? `${winners.map((i) => s.players[i].name).join(' and ')} go out together and win!` : `${s.players[winners[0]].name} goes out and wins!`)
+    if (s.deathmatch) scoreGame(s, 'Deathmatch')
+    return s
+  }
+  s.current = by
+  advance(s, 1)
+  return s
+}
+
 // ---------- Reducer ----------
 
 export function gameReducer(state, action) {
@@ -549,6 +694,8 @@ export function gameReducer(state, action) {
 
   const s = structuredClone(state) // work on a copy, never change the old state
   const player = s.players[s.current]
+  // a face-down card or a Liar's Challenge is being settled: nothing else can happen until it is
+  if ((s.claim || s.wlc) && ['PLAY', 'DRAW', 'PASS', 'JUMP', 'ROULETTE'].includes(action.type)) return state
 
   switch (action.type) {
     case 'PLAY':
@@ -698,6 +845,65 @@ export function gameReducer(state, action) {
       // No Mercy: the penalty can knock them out; if it was their turn, move on
       if (victim.out && s.winner === null && s.current === c.player) advance(s, 1)
       return s
+    }
+
+    case 'ACCEPT':
+      // the player after the liar lets the face-down card stand
+      if (!s.claim || (action.player ?? s.current) !== s.current) return state
+      return resolveClaim(s, null)
+
+    case 'CHALLENGE': {
+      // anyone but the player who played the card may call "Liar!" before it takes effect
+      const by = action.player ?? s.current
+      if (!s.claim || by === s.claim.by || !s.players[by] || s.players[by].out) return state
+      return resolveClaim(s, by)
+    }
+
+    case 'WLC_SUBMIT': {
+      const w = s.wlc
+      const p = action.player
+      if (!w || w.phase !== 'submit' || !w.order.includes(p) || w.cards[p]) return state
+      const at = s.players[p].hand.findIndex((c) => c.id === action.cardId)
+      if (at === -1) return state
+      w.cards[p] = s.players[p].hand.splice(at, 1)[0]
+      if (w.order.every((i) => w.cards[i])) {
+        w.phase = 'challenge'
+        addLog(s, `All cards are down. ${s.players[w.by].name} may challenge`)
+      }
+      wlcView(s)
+      return s
+    }
+
+    case 'WLC_CHALLENGE': {
+      const w = s.wlc
+      const target = action.target
+      if (!w || w.phase !== 'challenge' || !w.remaining.includes(target)) return state
+      w.remaining = w.remaining.filter((i) => i !== target)
+      const card = w.cards[target]
+      delete w.cards[target]
+      const honest = !meta(card.value).wild && card.color === w.color
+      w.revealed[target] = { card, honest }
+      const name = s.players[target].name
+      if (honest) {
+        // a correct color: it and every player not yet challenged put their cards under the Wild Liar's Challenge
+        addLog(s, `${name} reveals a ${label(card)}: correct! Everyone not challenged yet puts their card under`)
+        addEvent(s, 'liar', 'Truth!')
+        tuckUnder(s, [card, ...w.remaining.map((i) => w.cards[i])])
+        return finishWlc(s)
+      }
+      addLog(s, `${name} was LYING (${label(card)}): the card goes back and ${name} draws 1`)
+      addEvent(s, 'liar', 'Liar!')
+      s.players[target].hand.push(plain(card))
+      drawCards(s, target, 1)
+      return w.remaining.length === 0 ? finishWlc(s) : s
+    }
+
+    case 'WLC_STOP': {
+      const w = s.wlc
+      if (!w || w.phase !== 'challenge') return state
+      addLog(s, `${player.name} stops challenging: the rest go under the Wild Liar's Challenge`)
+      tuckUnder(s, w.remaining.map((i) => w.cards[i]))
+      return finishWlc(s)
     }
 
     default:

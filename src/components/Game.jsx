@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { canPlay, catchOpen, UNO_CATCH_MS, freeDraw, canJumpIn, choicesNeeded, needsFlex, topCard, faceOf, colorsFor, activePlayers, DEATHMATCH_TURNS, handPoints } from '../game/rules.js'
-import { botMove, botJumpIn, botCatch } from '../game/bot.js'
+import { canPlay, catchOpen, UNO_CATCH_MS, freeDraw, canJumpIn, choicesNeeded, needsFlex, topCard, faceOf, colorsFor, activePlayers, DEATHMATCH_TURNS, handPoints, claimOptions } from '../game/rules.js'
+import { botMove, botJumpIn, botCatch, botWlcSubmit } from '../game/bot.js'
 import { MODES } from '../game/modes.js'
-import { face, otherSide, meta } from '../game/deck.js'
+import { face, otherSide, meta, label } from '../game/deck.js'
 import Card from './Card.jsx'
 import { useDrawFlights, DrawFlights } from './DrawFlights.jsx'
 import { useHandMoves, HandMoves, HAND_ARRIVES_MS } from './HandMoves.jsx'
@@ -13,6 +13,7 @@ import DiscardPile from './DiscardPile.jsx'
 import DirectionRing from './DirectionRing.jsx'
 import { Particles, EventBanner } from './Effects.jsx'
 import { ColorPicker, ChoiceDialog, GameOver } from './Overlays.jsx'
+import { ClaimPicker, ClaimBar, WlcPanel, WlcSubmit } from './LiarPanels.jsx'
 
 const BOT_DELAY = 1100 // ms a bot "thinks" before moving
 const JUMP_DELAY = 650 // ms before a bot jumps in
@@ -132,6 +133,16 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
     return () => clearTimeout(timer)
   }, [game, over, current, dispatch, runBots, dmNotice])
 
+  // Liar's UNO: bots put a card face down for a Wild Liar's Challenge, one after the other
+  useEffect(() => {
+    const w = game.wlc
+    if (over || !runBots || !w || w.phase !== 'submit') return
+    const waiting = w.order.filter((i) => players[i].isBot && !w.cards[i])
+    if (!waiting.length) return
+    const timer = setTimeout(() => dispatch(botWlcSubmit(game, waiting[0])), 700)
+    return () => clearTimeout(timer)
+  }, [game, over, runBots, dispatch]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // bots: jump in when they hold the exact top card (Jump-in rule)
   useEffect(() => {
     if (over || !rules.jumpIn || !runBots) return
@@ -191,11 +202,17 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
   )
   const jumpable = new Set(!myTurn && !over && !me.out ? me.hand.filter((c) => canJumpIn(c, game, viewer)).map((c) => c.id) : [])
   const free = freeDraw(game)
-  const mustDraw = myTurn && !game.roulette && (free || game.drawnCardId === null) && playable.size === 0
+  const busy = !!(game.claim || game.wlc) // a face-down card or a Liar's Challenge is being settled
+  const mustDraw = myTurn && !busy && !game.roulette && (free || game.drawnCardId === null) && playable.size === 0
+  // Wild Liar's Challenge: you still have to put a card down
+  const owesWlcCard = !over && !!game.wlc && game.wlc.phase === 'submit' && game.wlc.order.includes(viewer) && !game.wlc.cards[viewer]
 
   // ---- playing a card: collect any choices it needs, then dispatch ----
   function proceed(sel) {
-    const need = choicesNeeded(sel.card, game)
+    // Liar's UNO: a Liar's Card goes down face down, with a claim of what it is
+    const liarCard = rules.liar && sel.card.liar
+    if (liarCard && !sel.claim) return setChoice({ ...sel, step: 'claim' })
+    const need = choicesNeeded(sel.card, game, liarCard ? sel.claim : null)
     const canFlex = rules.flex && sel.card.flex && me.power
     if (sel.flex === undefined && canFlex) {
       if (needsFlex(sel.card, game)) sel = { ...sel, flex: true }
@@ -214,6 +231,7 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
       color: sel.color,
       target: sel.target,
       flex: sel.flex,
+      claim: sel.claim,
     })
     setChoice(null)
   }
@@ -222,8 +240,10 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
   // ---- status line ----
   let status
   if (over) status = `${players[game.winner].name} wins!`
+  else if (game.claim) status = viewer === game.current ? `${players[game.claim.by].name} says ${label(game.claim.claim)}: Liar, or accept?` : `${current.name} decides on ${players[game.claim.by].name}'s card`
+  else if (game.wlc) status = game.wlc.phase === 'submit' ? (owesWlcCard ? `Put a ${game.wlc.color} card face down` : "Wild Liar's Challenge: cards going down…") : viewer === game.wlc.by ? 'Challenge a player, or stop' : `${current.name} is challenging…`
   else if (me.out && viewer === anchor && !myTurn && !current.isBot) status = `${current.name}'s turn`
-  else if (current.isBot) status = `${current.name} is thinking…`
+  else if (current.isBot && !game.claim && !game.wlc) status = `${current.name} is thinking…`
   else if (!myTurn) status = `${current.name}'s turn`
   else if (game.roulette) status = 'Color Roulette! Pick a color'
   else if (game.pending && game.deathmatch) status = playable.size ? `Stack a draw card, or take +${game.pending.amount} points` : `Take +${game.pending.amount} points`
@@ -330,7 +350,7 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
           ) : (
             <button
               className={`deck${mustDraw || (myTurn && game.pending) ? ' hint' : ''}`}
-              disabled={!myTurn || (game.drawnCardId !== null && !free) || game.roulette}
+              disabled={!myTurn || busy || (game.drawnCardId !== null && !free) || game.roulette}
               onClick={() => dispatch({ type: 'DRAW' })}
               title={game.pending ? `Take +${game.pending.amount}` : game.deathmatch ? 'Nothing to draw: pass' : 'Draw a card'}
             >
@@ -364,6 +384,10 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
           </div>
           {game.event?.kind !== 'deathmatch' && <EventBanner key={game.event?.id ?? 0} event={game.event} />}
         </div>
+
+        {/* Liar's UNO: a face-down card waiting for a challenge, or a Wild Liar's Challenge being settled */}
+        {!over && game.claim && <ClaimBar game={game} viewer={viewer} dispatch={dispatch} />}
+        {!over && game.wlc && <WlcPanel game={game} viewer={viewer} dispatch={dispatch} />}
 
         <ul className="log">
           {game.log.slice(0, 2).map((m, i) => <li key={i}>{m}</li>)}
@@ -409,7 +433,7 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
                 {myTurn && game.saidUno ? 'UNO called' : 'UNO!'}
               </button>
             )}
-            {myTurn && game.drawnCardId !== null && (
+            {myTurn && !busy && game.drawnCardId !== null && (
               <button className="btn-ghost" onClick={() => dispatch({ type: 'PASS' })}>Pass</button>
             )}
           </div>
@@ -461,6 +485,17 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
       {turnFlash > 0 && <div key={turnFlash} className="turn-flash">Your turn!</div>}
 
       {/* ---- dialogs ---- */}
+      {choice?.step === 'claim' && (
+        <ClaimPicker
+          options={claimOptions(game)}
+          card={choice.card}
+          onCancel={() => setChoice(null)}
+          onPick={(claim, color) => proceed({ ...choice, claim, color })}
+        />
+      )}
+      {owesWlcCard && !me.out && (
+        <WlcSubmit color={game.wlc.color} hand={me.hand} onPick={(c) => dispatch({ type: 'WLC_SUBMIT', player: viewer, cardId: c.id })} />
+      )}
       {choice?.step === 'flex' && (
         <ChoiceDialog
           kicker="Flex card"
@@ -536,6 +571,7 @@ export default function Game({ game, dispatch, onRestart, onQuit, onBackToRoom, 
       {over && (
         <GameOver
           winner={players[game.winner]}
+          coWinners={(game.coWinners ?? []).filter((i) => i !== game.winner).map((i) => players[i])}
           players={players}
           standings={game.standings}
           winnerScore={game.winnerScore}

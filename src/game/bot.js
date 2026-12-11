@@ -1,6 +1,48 @@
 // Computer players: each function returns the action a bot wants to take
 import { meta, face, otherSide } from './deck.js'
-import { canPlay, canJumpIn, canCallUno, choicesNeeded, needsFlex, faceOf, colorsFor, activePlayers, freeDraw } from './rules.js'
+import { canPlay, canJumpIn, canCallUno, choicesNeeded, needsFlex, faceOf, colorsFor, activePlayers, freeDraw, claimOptions, honestClaim } from './rules.js'
+
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)]
+
+// ---------- Liar's UNO ----------
+
+// what a bot says a face-down card is: the truth if that is allowed, otherwise a believable lie (usually a plain number)
+function botClaim(s, card) {
+  const honest = honestClaim(s, card)
+  if (honest) return honest
+  const options = claimOptions(s)
+  const numbers = options.filter((o) => /^d$/.test(o.value) && o.color === s.currentColor)
+  return pickOne(numbers.length ? numbers : options)
+}
+
+// the player after a face-down card decides: accept it, or call "Liar!"
+function botDecide(s) {
+  const me = s.current
+  const c = s.claim
+  const copies = s.players[me].hand.filter((h) => h.color === c.claim.color && h.value === c.claim.value).length
+  const total = c.claim.value === 'wild4' ? 4 : 2 // how many of that card exist in the deck
+  let p = 0.18 + copies * 0.3
+  if (copies >= total) p = 0.95 // the bot holds every copy: it can't be true
+  if (s.players[c.by].hand.length <= 1) p += 0.35 // about to win
+  if (c.claim.value === 'wild4') p += 0.1
+  return { type: Math.random() < Math.min(p, 0.95) ? 'CHALLENGE' : 'ACCEPT', player: me }
+}
+
+// a bot puts a card face down for a Wild Liar's Challenge: a real card of that color if it has one, otherwise a lie
+export function botWlcSubmit(s, index) {
+  const hand = s.players[index].hand
+  const color = s.wlc.color
+  const honest = hand.filter((c) => !meta(c.value).wild && c.color === color)
+  const plainCards = hand.filter((c) => !meta(c.value).wild)
+  return { type: 'WLC_SUBMIT', player: index, cardId: pickOne(honest.length ? honest : plainCards.length ? plainCards : hand).id }
+}
+
+// the player of a Wild Liar's Challenge decides who to challenge
+function botWlcChallenge(s) {
+  const w = s.wlc
+  if (Math.random() < 0.2) return { type: 'WLC_STOP' }
+  return { type: 'WLC_CHALLENGE', target: pickOne(w.remaining) }
+}
 
 // lower = played first: attack cards, then numbers, wilds saved for last
 function priority(s, card) {
@@ -28,10 +70,12 @@ function favoriteColor(s, hand, side = s.side, skipId) {
 // the extra choices a card needs: color, swap target, flex
 export function botChoices(s, card, playerIndex) {
   const me = s.players[playerIndex]
-  const need = choicesNeeded(card, s)
+  const claim = s.rules.liar && card.liar ? botClaim(s, card) : null
+  const need = choicesNeeded(card, s, claim)
   const out = {}
+  if (claim) out.claim = claim
   if (need.color) {
-    const flips = meta(faceOf(s, card).value).flip
+    const flips = meta((claim ?? faceOf(s, card)).value).flip
     out.color = favoriteColor(s, me.hand, flips ? otherSide(s.side) : s.side, card.id)
   }
   if (need.target) {
@@ -46,6 +90,8 @@ export function botChoices(s, card, playerIndex) {
 
 export function botMove(s) {
   const me = s.players[s.current]
+  if (s.claim) return botDecide(s)
+  if (s.wlc) return s.wlc.phase === 'challenge' ? botWlcChallenge(s) : { type: 'NOOP' } // others are still putting their cards down
   if (s.roulette) return { type: 'ROULETTE', color: favoriteColor(s, me.hand) }
   // about to go down to one card: call UNO first... about 1 time in 5 the bot forgets (fixed per turn, so retries don't help)
   if (!s.saidUno && canCallUno(s, s.current) && !botForgetsUno(s)) return { type: 'CALL_UNO', player: s.current }
@@ -54,7 +100,15 @@ export function botMove(s) {
   if (s.drawnCardId !== null && !freeDraw(s)) options = options.filter((c) => c.id === s.drawnCardId)
   if (options.length === 0) return s.drawnCardId !== null ? { type: 'PASS' } : { type: 'DRAW' }
 
-  options.sort((a, b) => priority(s, a) - priority(s, b))
+  if (s.rules.liar) {
+    // face-up cards and true Liar's Cards are safe; with nothing honest to play, a bot usually bluffs (or draws)
+    const honest = options.filter((c) => !c.liar || honestClaim(s, c))
+    const pool = honest.length ? honest : Math.random() < 0.65 ? options : []
+    if (pool.length === 0) return s.drawnCardId !== null ? { type: 'PASS' } : { type: 'DRAW' }
+    options = pool
+  }
+
+  options.sort((a, b) => priority(s, a) - priority(s, b) + (a.liar ? 0.2 : 0) - (b.liar ? 0.2 : 0))
   const card = options[0]
   return { type: 'PLAY', cardId: card.id, ...botChoices(s, card, s.current) }
 }

@@ -1496,3 +1496,76 @@ h2.plain { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(
 @keyframes catchPop { from { transform: translateX(-50%) scale(.4); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 @keyframes catchTimer { to { transform: scaleX(0); } }
 .event-banner.catch { color: #ffe45c; }
+
+/* ================= Liar's UNO ================= */
+.theme-liar {
+  --back:
+    radial-gradient(circle closest-side, transparent 0 82%, rgba(255, 255, 255, .12) 83% 90%, transparent 91%),
+    repeating-linear-gradient(135deg, #3b0764 0 8px, #581c87 8px 16px);
+  --back-mark: '🎭'; --back-mark-color: #f5d0fe;
+}
+.theme-liar .back-mark { font-size: 0; }
+.theme-liar .back-mark::after { content: var(--back-mark); font-size: 34px; text-shadow: 0 0 10px rgba(0, 0, 0, .8), 0 0 14px #c026d3; }
+.theme-liar .card.back, .theme-liar .fan-card { border-color: #f5d0fe; }
+.event-banner.liar { color: #f0abfc; }
+
+/* the mask on a Liar's Card, and what a face-down card in the pile was said to be */
+.liar-badge {
+  position: absolute; left: 4px; bottom: 22px; z-index: 2; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; background: #3b0764; border: 2px solid #f5d0fe;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+.card.is-liar { box-shadow: 0 0 0 2px #c026d3, 0 6px 14px rgba(0, 0, 0, .35); }
+.card.is-liar.playable { box-shadow: 0 0 0 3px var(--accent), 0 0 24px 4px rgba(255, 212, 59, .75), 0 12px 22px rgba(0, 0, 0, .4); }
+.card.claimed { position: relative; }
+.claim-tag {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); max-width: 92%; padding: 2px 6px; border-radius: 6px;
+  font-size: 10px; font-weight: 800; line-height: 1.15; text-align: center; color: #fff; background: #111827cc; border: 2px solid #fff;
+}
+.claim-tag.red { border-color: var(--red); } .claim-tag.yellow { border-color: var(--yellow); }
+.claim-tag.green { border-color: var(--green); } .claim-tag.blue { border-color: var(--blue); }
+
+/* saying what a face-down card is */
+.claim-picker { max-width: 560px; width: calc(100vw - 32px); text-align: left; }
+.claim-picker h2 { margin-bottom: 6px; }
+.claim-hint { margin: 0 0 12px; }
+.claim-groups { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-height: 52vh; overflow-y: auto; }
+.claim-row { display: flex; align-items: center; gap: 10px; }
+.claim-color { flex: none; width: 64px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.claim-row.red .claim-color { color: #fca5a5; } .claim-row.yellow .claim-color { color: #fde68a; }
+.claim-row.green .claim-color { color: #86efac; } .claim-row.blue .claim-color { color: #93c5fd; }
+.claim-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.claim-chip {
+  position: relative; min-width: 38px; padding: 7px 10px 6px; border-radius: 10px; border: 2px solid transparent; cursor: pointer;
+  font-weight: 800; color: #fff; transition: transform .12s;
+}
+.claim-chip:hover { transform: translateY(-2px); }
+.claim-chip.red { background: var(--red); } .claim-chip.yellow { background: var(--yellow); color: #2a1d00; }
+.claim-chip.green { background: var(--green); } .claim-chip.blue { background: var(--blue); }
+.claim-chip.truth { border-color: #fff; box-shadow: 0 0 0 2px #c026d3; }
+.claim-chip small { position: absolute; top: -9px; right: -6px; padding: 0 5px; border-radius: 6px; background: #c026d3; color: #fff; font-size: 9px; letter-spacing: .04em; }
+
+/* the bar that appears while a face-down card waits for a challenge, and the Wild Liar's Challenge list */
+.liar-dock {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  max-width: min(640px, calc(100vw - 24px)); padding: 10px 16px; border-radius: 14px; text-align: center;
+  background: rgba(21, 24, 39, .94); border: 2px solid #c026d3; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); animation: popIn .3s ease;
+}
+.liar-line { font-size: 15px; }
+.say-chip { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 8px; font-weight: 800; color: #fff; background: #4b5563; }
+.say-chip.red { background: var(--red); } .say-chip.yellow { background: var(--yellow); color: #2a1d00; }
+.say-chip.green { background: var(--green); } .say-chip.blue { background: var(--blue); }
+.liar-call { background: #c026d3; color: #fff; }
+.liar-call-small { padding: 6px 12px; font-size: 13px; border-color: #c026d3; }
+.txt-red { color: #fca5a5; } .txt-yellow { color: #fde68a; } .txt-green { color: #86efac; } .txt-blue { color: #93c5fd; }
+.wlc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.wlc-list li { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.wlc-list li.honest { background: rgba(34, 164, 93, .2); } .wlc-list li.liar { background: rgba(229, 56, 59, .22); }
+.wlc-name { flex: 1; text-align: left; font-weight: 700; }
+.wlc-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.wlc-mini { display: inline-block; width: 34px; height: 51px; }
+.wlc-mini .card { transform: scale(.405); transform-origin: top left; }
+.wlc-hand { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 8px; }
+.wlc-card { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; transition: transform .12s; }
+.wlc-card:hover { transform: translateY(-6px); }
+.wlc-card.honest { box-shadow: 0 0 0 3px #22a45d; }

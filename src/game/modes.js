@@ -100,6 +100,21 @@ function flexDeck() {
   return cards
 }
 
+// ---------- Liar's UNO: 112 cards. Every number comes twice (a Regular and a Liar's Card), action cards are all Liar's Cards ----------
+function liarDeck() {
+  const { cards, add } = builder()
+  for (const c of COLORS) {
+    for (const n of range(0, 9)) {
+      add(c, n, 1, { liar: false })
+      add(c, n, 1, { liar: true })
+    }
+    for (const a of ['skip', 'reverse', 'draw2']) add(c, a, 2, { liar: true })
+  }
+  add('wild', 'wild4', 4, { liar: true })
+  add('wild', 'wildliar', 4, { liar: false }) // Wild Liar's Challenge is always played face up
+  return cards
+}
+
 // Settings a mode can offer on the setup screen.
 //   toggle: on/off        choice: pick one of `options` ({ value, label })
 const JUMP_IN = { key: 'jumpIn', type: 'toggle', name: 'Jump-in', text: 'Hold the exact same card as the top card? Play it out of turn.', default: false }
@@ -144,6 +159,10 @@ const NO_MERCY_SETTINGS = [
 export const defaultSettings = (modeKey) =>
   Object.fromEntries((MODES[modeKey]?.settings ?? []).map((s) => [s.key, s.default]))
 export const allDefaultSettings = () => Object.fromEntries(Object.keys(MODES).map((k) => [k, defaultSettings(k)]))
+
+const LIAR_SETTINGS = [
+  { key: 'sevenO', type: 'toggle', name: 'Special rules: 7s and 0s', text: '7: swap hands with a player you pick. 0: every hand moves to the next player. (From the rules sheet.)', default: true },
+]
 
 export const MODES = {
   classic: {
@@ -266,5 +285,31 @@ export const MODES = {
     rules: () => ({ flex: true }),
     accent: ['#22a45d', '#e5383b', '#22a45d', '#2f6fe4'],
     note: 'Our own take on UNO Flex: the official card list may differ.',
+  },
+  liar: {
+    deckSize: 112,
+    showcase: [
+      { color: 'red', value: '5', liar: false },
+      { color: 'red', value: '5', liar: true },
+      { color: 'blue', value: 'skip', liar: true },
+      { color: 'green', value: 'draw2', liar: true },
+      { color: 'wild', value: 'wild4', liar: true },
+      { color: 'wild', value: 'wildliar', liar: false },
+    ],
+    points: [
+      "Regular Cards are played face up. Liar's Cards (marked with a mask) are played FACE DOWN: you say what it is.",
+      "Matching Liar's Card: tell the truth. Not matching: lie, but make it believable (any card that could go on the pile, even a Wild Draw 4).",
+      'Anyone can call "Liar!" before the card takes effect. Caught lying: take it back and draw 1. Wrong challenge: the challenger draws 1.',
+      "Wild Liar's Challenge (face up): pick a color; everyone else puts a card face down and says it is that color. You may challenge them.",
+      "Can't play? Draw 1 card. If you can play it, you may.",
+    ],
+    name: "Liar's UNO",
+    tagline: 'Play cards face down and bluff. Match the pile, or lie and hope nobody calls you out.',
+    deck: liarDeck,
+    players: { min: 2, max: 10 },
+    settings: LIAR_SETTINGS,
+    rules: (settings = {}) => ({ liar: true, drawOne: true, sevenO: settings.sevenO ?? true }),
+    accent: ['#6d28d9', '#e5383b', '#6d28d9', '#f2b705'],
+    note: "Based on Mattel's Liar's UNO rules sheet (JLH43). The optional 500-point scoring isn't included: a game is one hand.",
   },
 }

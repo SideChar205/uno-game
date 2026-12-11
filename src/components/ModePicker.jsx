@@ -131,6 +131,12 @@ const NAMES = {
   skip: 'Skip', reverse: 'Reverse', draw1: 'Draw 1', draw2: 'Draw 2', draw4: 'Draw 4', draw5: 'Draw 5',
   skipall: 'Skip All', discardall: 'Discard All', flip: 'Flip', hit2: 'Hit 2', trade: 'Trade', wild: 'Wild',
   wild4: 'Wild +4', wilddraw2: 'Wild +2', wilddrawcolor: 'Draw Color', wildrev4: 'Reverse +4', wild6: 'Wild +6',
-  wild10: 'Wild +10', roulette: 'Roulette', wildhitfire: 'Hit-Fire', wildallhit: 'All Hit', '7': '7 = Swap', '0': '0 = Pass',
+  wild10: 'Wild +10', roulette: 'Roulette', wildhitfire: 'Hit-Fire', wildallhit: 'All Hit', wildliar: "Liar's Challenge", '7': '7 = Swap', '0': '0 = Pass',
 }
-const captionOf = (c) => (c.flex ? `Flex ${NAMES[c.value] ?? c.value}` : NAMES[c.value] ?? c.value)
+const captionOf = (c) => {
+  const name = NAMES[c.value] ?? c.value
+  if (c.flex) return `Flex ${name}`
+  if (c.liar === true) return `Liar's ${name}`
+  if (c.liar === false && /^d$/.test(c.value)) return `Regular ${name}`
+  return name
+}

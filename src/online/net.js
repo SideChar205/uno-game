@@ -75,6 +75,16 @@ export function allowed(game, action, seat) {
     case 'CATCH':
     case 'JUMP':
       return action.player === seat
+    // Liar's UNO: the player after a face-down card accepts it, anyone else may call "Liar!"
+    case 'ACCEPT':
+      return !!game.claim && game.current === seat
+    case 'CHALLENGE':
+      return !!game.claim && action.player === seat && game.claim.by !== seat
+    case 'WLC_SUBMIT':
+      return !!game.wlc && action.player === seat
+    case 'WLC_CHALLENGE':
+    case 'WLC_STOP':
+      return !!game.wlc && game.current === seat
     default:
       return false // NEW, QUIT... only the host can do those
   }
@@ -89,8 +99,18 @@ export function viewFor(s, seat) {
       ? { id: `x${i}`, faces: { [s.side]: { color: 'hidden', value: '?' }, [other]: card.faces[other] } }
       : { id: `x${i}`, color: 'hidden', value: '?' }
   const top = s.drawPile[s.drawPile.length - 1]
+  // Liar's UNO: face-down cards show only what their player SAID, never what they are
+  const hideFaceDown = (c) => (c.faceDown ? { id: c.id, faceDown: true, color: 'hidden', value: '?', claim: c.claim } : c)
+  const hideWlc = (w) =>
+    w && {
+      ...w,
+      cards: Object.fromEntries(Object.entries(w.cards).map(([i, c]) => [i, Number(i) === seat ? c : { id: `w${i}`, color: 'hidden', value: '?' }])),
+    }
   return {
     ...s,
+    discard: s.discard.map(hideFaceDown),
+    claim: s.claim && { ...s.claim, card: s.claim.by === seat ? s.claim.card : null },
+    wlc: hideWlc(s.wlc),
     // other hands are hidden (and so are their card points: only penalty points are public)
     players: s.players.map((p, i) => (i === seat ? p : { ...p, hand: p.hand.map(hideCard) })),
     drawPile: s.drawPile.map((c, i) => (i === s.drawPile.length - 1 && top.faces ? hideCard(c, 'top') : { id: `d${i}` })),
