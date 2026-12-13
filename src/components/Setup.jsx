@@ -67,6 +67,15 @@ export default function Setup({ onStart, onOnline }) {
             <span className="online-arrow">→</span>
           </button>
 
+          <a className="online-banner compact" href="/?library=1" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <span className="online-icon">🃏</span>
+            <span>
+              <strong>Card library</strong>
+              <small>See every card of every mode</small>
+            </span>
+            <span className="online-arrow">→</span>
+          </a>
+
           <h2>Players on this device</h2>
           <div className="seg">
             {Array.from({ length: range.max - range.min + 1 }, (_, k) => range.min + k).map((n) => (

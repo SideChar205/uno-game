@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { label, face as faceOf, meta, specialOf } from '../game/deck.js'
 import { cardImage } from '../game/cardImages.js'
 
@@ -6,12 +7,15 @@ const FLEX_HEX = { red: '#e5383b', yellow: '#f2b705', green: '#22a45d', blue: '#
 
 // Drawn icons for action cards (they use currentColor, so they match the card)
 function Icon({ name, small }) {
-  const common = { viewBox: '0 0 40 40', width: '100%', height: '100%', 'aria-hidden': true }
+  const uid = `bc${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const common = { viewBox: '0 0 40 40', width: '100%', height: '100%', 'aria-hidden': true, style: { overflow: 'visible' } }
   const sw = small ? 5 : 4.5
   switch (name) {
     case 'skip':
       return (
         <svg {...common}>
+          <circle className="ol" cx="20" cy="20" r="12.5" fill="none" stroke="none" strokeWidth={sw} />
+          <line className="ol" x1="11.5" y1="28.5" x2="28.5" y2="11.5" stroke="none" strokeWidth={sw} strokeLinecap="round" />
           <circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" strokeWidth={sw} />
           <line x1="11.5" y1="28.5" x2="28.5" y2="11.5" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" />
         </svg>
@@ -87,6 +91,39 @@ function Icon({ name, small }) {
         </svg>
       )
     }
+    case 'updown': // Liar's UNO Reverse: two fat arrows the opposite way
+      return (
+        <svg {...common}>
+          <path d="M14 2 L22.7 11.5 H18.2 V16 L19.5 24.3 H14 Q10.9 24.3 10.9 21 V11.5 H6.8 Z" fill="currentColor" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M14 2 L22.7 11.5 H18.2 V16 L19.5 24.3 H14 Q10.9 24.3 10.9 21 V11.5 H6.8 Z" fill="currentColor" transform="rotate(180 19.6 20)" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+        </svg>
+      )
+    case 'wildcards': // Liar's UNO Wild Draw Four: four coloured cards, staggered
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="14" height="19" rx="2.5" fill="#2e9a3a" transform="rotate(-12 11 13)" />
+          <rect x="21" y="3" width="14" height="19" rx="2.5" fill="#1d5db8" transform="rotate(12 28 12)" />
+          <rect x="6" y="17" width="14" height="19" rx="2.5" fill="#c5191f" transform="rotate(8 13 26)" />
+          <rect x="21" y="16" width="14" height="19" rx="2.5" fill="#f2c400" transform="rotate(-8 28 25)" />
+        </svg>
+      )
+    case 'bubble': // Liar's UNO Wild Liar's Challenge: a speech bubble in the four colours
+      return (
+        <svg {...common}>
+          <defs>
+            <clipPath id={uid}>
+              <path d="M6 5 H34 Q36 5 36 7 V25 Q36 27 34 27 H20 L11 35 V27 H6 Q4 27 4 25 V7 Q4 5 6 5 Z" />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${uid})`}>
+            <rect x="0" y="0" width="20" height="16" fill="#c5191f" />
+            <rect x="20" y="0" width="20" height="16" fill="#1d5db8" />
+            <rect x="0" y="16" width="20" height="24" fill="#f2c400" />
+            <rect x="20" y="16" width="20" height="24" fill="#2e9a3a" />
+          </g>
+          <path d="M6 5 H34 Q36 5 36 7 V25 Q36 27 34 27 H20 L11 35 V27 H6 Q4 27 4 25 V7 Q4 5 6 5 Z" fill="none" stroke="#0b0b0b" strokeWidth="2" strokeLinejoin="round" />
+        </svg>
+      )
     case 'target':
       return (
         <svg {...common} fill="none" stroke="currentColor" strokeWidth="3.5">
@@ -139,37 +176,66 @@ const LOOK = {
   wildliar: { corner: '?!', text: '?!', sub: 'LIAR' },
 }
 
-const ICON_CORNERS = ['skip', 'reverse', 'trade', 'flip', 'wheel']
+const ICON_CORNERS = ['skip', 'reverse', 'trade', 'flip', 'wheel', 'updown', 'wildcards', 'bubble']
+
+// Liar's UNO draws a few cards its own way (after the printed cards)
+const LOOK_LIAR = {
+  reverse: { corner: 'updown', icon: 'updown' },
+  draw2: { corner: '+2', plus: '2' },
+  wild4: { corner: '+4', icon: 'wildcards' },
+  wildliar: { corner: 'bubble', icon: 'bubble' },
+}
+const lookOf = (value, liar) => (liar && LOOK_LIAR[value]) || LOOK[value]
+
+// the little colour symbol printed at the top and bottom edge of a card (so colours can be told apart): circle, square, diamond, triangle
+function Mark({ color, className }) {
+  const p = { fill: 'none', stroke: '#fff', strokeWidth: 1.2, strokeLinejoin: 'round' }
+  return (
+    <svg className={`cb-mark ${className}`} viewBox="0 0 10 10" aria-hidden>
+      {color === 'red' && <circle cx="5" cy="5" r="3" {...p} />}
+      {color === 'blue' && <rect x="2" y="2" width="6" height="6" {...p} />}
+      {color === 'yellow' && <path d="M5 .5 L6.4 3.6 L9.5 5 L6.4 6.4 L5 9.5 L3.6 6.4 L.5 5 L3.6 3.6 Z" {...p} />}
+      {color === 'green' && <path d="M1.5 2.5 H8.5 L5 8.5 Z" {...p} />}
+    </svg>
+  )
+}
 
 // The small mark in two corners: a number, a short text like "+4", an icon, or an icon + text
-function Corner({ f, className }) {
-  const look = LOOK[f.value]
+function Corner({ f, className, liar }) {
+  const look = lookOf(f.value, liar)
   const c = look ? look.corner : f.value
   const icon = look?.cornerIcon ?? (ICON_CORNERS.includes(c) ? c : null)
   const text = ICON_CORNERS.includes(c) ? null : c
   return (
     <span className={`corner ${className}${text && text.length > 2 ? ' long' : ''}`}>
       {icon && (
-        <span className="corner-icon">
+        <span className={`corner-icon i-${icon}`}>
           <Icon name={icon} small />
         </span>
       )}
-      {text && <span className="corner-text">{text}</span>}
+      {text && <span className={`corner-text${text.length === 2 ? ' pair' : ''}${liar && (text === '6' || text === '9') ? ' digit-u' : ''}`}>{text}</span>}
     </span>
   )
 }
 
-function Center({ f }) {
-  const look = LOOK[f.value]
-  if (!look) return f.value
+function Center({ f, liar }) {
+  const look = lookOf(f.value, liar)
+  if (!look) return liar && (String(f.value) === '6' || String(f.value) === '9') ? <span className="digit-u">{f.value}</span> : f.value
   return (
     <span className="face-center">
       {look.icon && (
-        <span className="center-icon">
+        <span className={`center-icon i-${look.icon}`}>
           <Icon name={look.icon} />
         </span>
       )}
-      {look.text && <span className="center-text">{look.text}</span>}
+      {look.plus ? (
+        <span className="center-text">
+          <sup className="plus">+</sup>
+          {look.plus}
+        </span>
+      ) : (
+        look.text && <span className="center-text">{look.text}</span>
+      )}
       {look.sub && <span className="center-sub">{look.sub}</span>}
     </span>
   )
@@ -202,6 +268,7 @@ export default function Card({ card, side = 'light', rules, faceDown, peek, play
   const m = meta(f.value)
   const image = cardImage(f)
   const special = specialOf(f, rules)
+  const liarMode = !!rules?.liar
   // hover text: the card's name and what it does
   const liar = !!rules?.liar && card.liar === true
   const tip = [label(f), m.text, special && `${special.name}: ${special.text}`, card.flex && `Flex: can become ${card.flex} while your power is charged.`, liar && "Liar's Card: played face down. Say what it is, truthfully or not."]
@@ -212,7 +279,7 @@ export default function Card({ card, side = 'light', rules, faceDown, peek, play
     f.color,
     `v-${f.value}`,
     m.wild && 'any-wild',
-    LOOK[f.value]?.plain && 'plain-oval',
+    lookOf(f.value, liarMode)?.plain && 'plain-oval',
     card.flex && 'has-flex',
     side === 'dark' && 'dark-face',
     peek && 'peek',
@@ -240,11 +307,13 @@ export default function Card({ card, side = 'light', rules, faceDown, peek, play
         <img src={image} alt={label(f)} draggable="false" />
       ) : (
         <>
-          <Corner f={f} className="tl" />
+          <Corner f={f} className="tl" liar={liarMode} />
           <span className="oval">
-            <Center f={f} />
+            <Center f={f} liar={liarMode} />
           </span>
-          <Corner f={f} className="br" />
+          <Corner f={f} className="br" liar={liarMode} />
+          {liarMode && <Mark color={f.color} className="top" />}
+          {liarMode && <Mark color={f.color} className="bottom" />}
         </>
       )}
       {special && (

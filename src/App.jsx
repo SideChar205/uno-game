@@ -3,8 +3,10 @@ import { gameReducer } from './game/rules.js'
 import Setup from './components/Setup.jsx'
 import Game from './components/Game.jsx'
 import Online from './online/Online.jsx'
+import Library from './components/Library.jsx'
 
 export default function App() {
+  if (new URLSearchParams(window.location.search).has('library')) return <Library />
   const [game, dispatch] = useReducer(gameReducer, null)
   // an invite link (?room=CODE) opens the online screen straight away
   const [screen, setScreen] = useState(() =>

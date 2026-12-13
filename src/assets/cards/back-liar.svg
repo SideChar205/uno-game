@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+<defs>
+ <!-- the small repeated LIAR'S text that covers the whole back -->
+ <pattern id="txt2" width="64" height="30" patternUnits="userSpaceOnUse">
+  <g font-family="Impact, 'Arial Narrow', sans-serif" font-size="9" fill="#8fa6dc" fill-opacity=".5" letter-spacing=".6">
+   <text x="2" y="10">LIAR'S</text><text x="34" y="10">LIAR'S</text>
+   <text x="-14" y="25">LIAR'S</text><text x="18" y="25">LIAR'S</text><text x="50" y="25">LIAR'S</text>
+  </g>
+ </pattern>
+ <!-- lighter blue glow behind the logo, dark at the edges -->
+ <radialGradient id="glow" cx=".5" cy=".5" r=".62">
+  <stop offset="0" stop-color="#2f58b4"/><stop offset=".55" stop-color="#1a2f6c"/><stop offset="1" stop-color="#080e28"/>
+ </radialGradient>
+ <filter id="frayed" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="6" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="7"/>
+ </filter>
+ <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/>
+ </filter>
+ <filter id="wear" x="0" y="0" width="100%" height="100%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="9" result="t"/>
+  <feColorMatrix in="t" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -16 7.4"/>
+ </filter>
+ <clipPath id="face"><rect x="10" y="10" width="180" height="280" rx="8"/></clipPath>
+</defs>
+<!-- white border -->
+<rect width="200" height="300" rx="14" fill="#f7f7f5"/>
+<rect x=".75" y=".75" width="198.5" height="298.5" rx="13.5" fill="none" stroke="#c9cbd2" stroke-width="1.5"/>
+<g clip-path="url(#face)">
+ <rect x="10" y="10" width="180" height="280" fill="url(#glow)"/>
+ <rect x="10" y="10" width="180" height="280" fill="url(#txt2)"/>
+</g>
+<!-- ragged inked edge just inside the white border -->
+<rect x="11" y="11" width="178" height="278" rx="8" fill="none" stroke="#05081c" stroke-width="5" filter="url(#frayed)"/>
+<g clip-path="url(#face)">
+ <!-- LIAR'S as a red rubber stamp: red outline box, navy shows through -->
+ <g filter="url(#rough)" transform="rotate(-1.5 100 122)">
+  <rect x="9" y="94" width="182" height="56" rx="5" fill="#0d1840" fill-opacity=".35" stroke="#d3222a" stroke-width="4"/>
+  <text x="100" y="138" text-anchor="middle" font-family="Impact, 'Arial Narrow', sans-serif" font-size="46" fill="#d3222a" textLength="156" lengthAdjust="spacingAndGlyphs">LIAR'S</text>
+ </g>
+ <!-- UNO: yellow, thick black outline, black depth towards the lower right -->
+ <g filter="url(#rough)" font-family="Impact, 'Arial Black', sans-serif" font-size="88" text-anchor="middle" text-rendering="geometricPrecision">
+  <g fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round">
+   <text x="106" y="231" textLength="166" lengthAdjust="spacingAndGlyphs">UNO</text><text x="104" y="229" textLength="166" lengthAdjust="spacingAndGlyphs">UNO</text><text x="102" y="227" textLength="166" lengthAdjust="spacingAndGlyphs">UNO</text>
+  </g>
+  <text x="100" y="225" fill="#f2f2f2" stroke="#f2f2f2" stroke-width="10" stroke-linejoin="round" textLength="166" lengthAdjust="spacingAndGlyphs">UNO</text>
+  <text x="100" y="225" fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round" textLength="166" lengthAdjust="spacingAndGlyphs">UNO</text>
+  <text x="100" y="225" fill="#f6d61c" stroke="#f6d61c" stroke-width="0.5" textLength="166" lengthAdjust="spacingAndGlyphs">UNO</text>
+ </g>
+ <rect x="10" y="10" width="180" height="280" filter="url(#wear)" opacity=".08"/>
+</g>
+</svg>

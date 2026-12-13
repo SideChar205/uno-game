@@ -642,7 +642,7 @@ kbd {
 @keyframes fall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); } }
 
 /* ================= Mobile ================= */
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
   .table { height: auto; min-height: 100vh; }
   .topbar { padding: 10px 12px; }
   .brand { display: none; }
@@ -944,7 +944,7 @@ h2.plain { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(
 .players-panel .seat-list { overflow: auto; max-height: 46vh; padding-right: 4px; }
 .players-panel .seg { flex-wrap: wrap; }
 .players-panel .seg button { padding: 6px 12px; }
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
   .seat.arc { position: relative; left: auto !important; top: auto !important; transform: none; }
 }
 .mode-tile:disabled { opacity: .35; cursor: not-allowed; }
@@ -1569,3 +1569,324 @@ h2.plain { font-size: 20px; text-transform: none; letter-spacing: 0; color: var(
 .wlc-card { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; transition: transform .12s; }
 .wlc-card:hover { transform: translateY(-6px); }
 .wlc-card.honest { box-shadow: 0 0 0 3px #22a45d; }
+
+/* ================= Card library ================= */
+.library { min-height: 100vh; padding: 20px 24px 60px; color: #fff; background: radial-gradient(circle at 50% 0%, #1e293b, #0b1020 70%); }
+.lib-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 6px; }
+.lib-head h1 { margin: 0; font-size: 26px; }
+.lib-back { color: #fff; opacity: .8; text-decoration: none; }
+.lib-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.lib-modes button { padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .06); color: #fff; cursor: pointer; font-weight: 700; }
+.lib-modes button.on { background: #ffd43b; color: #111; border-color: #ffd43b; }
+.lib-sub { opacity: .8; margin: 8px 0 18px; }
+.lib-section h2 { margin: 22px 0 6px; font-size: 20px; }
+.lib-group h3 { margin: 14px 0 8px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.lib-grid { display: flex; flex-wrap: wrap; gap: 18px 16px; }
+.lib-grid figure { margin: 0; width: 120px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.lib-card { position: relative; }
+.lib-count { position: absolute; right: -8px; bottom: -8px; z-index: 3; background: #111827; border: 2px solid #fff; border-radius: 999px; padding: 1px 7px; font-size: 12px; font-weight: 800; }
+.lib-grid figcaption { font-size: 12px; font-weight: 700; line-height: 1.25; }
+.lib-grid figcaption small { display: block; font-weight: 400; opacity: .65; margin-top: 2px; }
+.lib-grid figcaption em { font-style: normal; color: #f0abfc; }
+.library .seg.lib-modes { display: flex; flex-wrap: wrap; overflow: visible; background: none; border: 0; padding: 0; }
+
+/* ===== Liar's UNO cards, after the printed ones =====
+   flat darker colours, a thin black edge, a big oval leaning like "/" with a thick and a thin outline and a lighter inside, a big white number
+   with a black outline, small triangles on the side edges. Liar's Cards: black number with a white outline, circled corner marks, a chalky
+   dotted ring round the oval and white scuffs along the edges. */
+.theme-liar .card:not(.back) { isolation: isolate; border: 3px solid #0b0b0b; border-radius: 11px; box-shadow: 0 6px 14px rgba(0, 0, 0, .4); }
+.theme-liar .card:not(.back)::after { display: none; }
+.theme-liar .card.red:not(.back) { background: #c5191f; }
+.theme-liar .card.yellow:not(.back) { background: #f2c400; }
+.theme-liar .card.green:not(.back) { background: #2e9a3a; }
+.theme-liar .card.blue:not(.back) { background: #1d5db8; }
+.theme-liar .card.any-wild:not(.back) { background: #2b2b30; }
+.theme-liar .card:not(.back) .oval,
+.theme-liar .card.red:not(.back) .oval, .theme-liar .card.yellow:not(.back) .oval, .theme-liar .card.green:not(.back) .oval, .theme-liar .card.blue:not(.back) .oval,
+.theme-liar .card.any-wild:not(.back) .oval {
+  position: relative; width: 74%; height: 70%; background: none; border: 0; border-radius: 0; transform: none; overflow: visible; animation: none; outline: 0;
+  font-size: 46px; letter-spacing: -.03em; color: #fff; text-shadow: none; -webkit-text-stroke: 6px #0b0b0b; paint-order: stroke fill;
+}
+.theme-liar .card:not(.back) .oval::before, .theme-liar .card:not(.back) .oval::after {
+  content: ''; position: absolute; left: 50%; top: 50%; z-index: -1; border-radius: 50%; pointer-events: none; animation: none; filter: none; opacity: 1;
+  transform: translate(-50%, -50%) rotate(24deg);
+}
+.theme-liar .card:not(.back) .oval::before { width: 96%; height: 128%; border: 3.5px solid #0b0b0b; background: radial-gradient(ellipse at 35% 28%, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0) 72%); }
+.theme-liar .card:not(.back) .oval::after { width: 86%; height: 116%; border: 1.2px solid rgba(0, 0, 0, .7); background: none; }
+.theme-liar .card:not(.back) .face-center { transform: none; position: relative; z-index: 1; }
+.theme-liar .card:not(.back) .center-text { font-size: 34px; color: #fff; -webkit-text-stroke: 5px #0b0b0b; paint-order: stroke fill; text-shadow: none; }
+.theme-liar .card:not(.back) .center-sub { color: #fff; -webkit-text-stroke: 3px #0b0b0b; paint-order: stroke fill; text-shadow: none; }
+.theme-liar .card:not(.back) .corner { color: #fff; font-size: 14px; -webkit-text-stroke: 3px #0b0b0b; paint-order: stroke fill; text-shadow: none; }
+
+.theme-liar .card.is-liar:not(.back) .oval { color: #0b0b0b; -webkit-text-stroke: 5px #fff; }
+.theme-liar .card.is-liar:not(.back) .center-text { color: #0b0b0b; -webkit-text-stroke: 5px #fff; }
+.theme-liar .card.is-liar:not(.back) .oval::after { width: 106%; height: 138%; border: 2px dotted rgba(255, 255, 255, .85); }
+.theme-liar .card.is-liar .corner {
+  width: 21px; height: 21px; justify-content: center; border: 1.6px dashed rgba(255, 255, 255, .9); border-radius: 50%;
+  font-size: 12px; -webkit-text-stroke: 2.5px #0b0b0b; paint-order: stroke fill;
+}
+.theme-liar .card.is-liar .corner.long { font-size: 8px; }
+.theme-liar .card.is-liar .corner.tl { top: 3px; left: 3px; }
+.theme-liar .card.is-liar .corner.br { bottom: 3px; right: 3px; }
+.theme-liar .card.is-liar .liar-badge { display: none; }
+/* white scuffs, mostly along the edges */
+.theme-liar .card.is-liar::before {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .7;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='11'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -22 11'/></filter><rect width='160' height='160' filter='url(%23f)'/></svg>");
+  background-size: 160px 160px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, transparent 0 55%, #000 100%); mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, transparent 0 55%, #000 100%);
+}
+
+/* --- Liar's UNO: colour symbols, icons and the +2 (from the printed cards) --- */
+.cb-mark { position: absolute; left: 50%; width: 9px; height: 9px; z-index: 2; pointer-events: none; }
+.cb-mark.top { top: 1px; transform: translateX(-50%); }
+.cb-mark.bottom { bottom: 1px; transform: translateX(-50%) rotate(180deg); }
+.theme-liar .card:not(.back) .center-icon {
+  color: #fff; width: 46px;
+  filter: drop-shadow(1.6px 0 0 #0b0b0b) drop-shadow(-1.6px 0 0 #0b0b0b) drop-shadow(0 1.6px 0 #0b0b0b) drop-shadow(0 -1.6px 0 #0b0b0b);
+}
+.theme-liar .card.is-liar:not(.back) .center-icon {
+  color: #0b0b0b;
+  filter: drop-shadow(1.6px 0 0 #fff) drop-shadow(-1.6px 0 0 #fff) drop-shadow(0 1.6px 0 #fff) drop-shadow(0 -1.6px 0 #fff);
+}
+.theme-liar .card:not(.back) .center-icon.i-wildcards, .theme-liar .card:not(.back) .center-icon.i-bubble { width: 54px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.theme-liar .card:not(.back) .center-icon.i-updown { width: 54px; transform: rotate(24deg); }
+.theme-liar .card:not(.back) .center-text .plus { font-size: .45em; vertical-align: top; position: relative; top: -.3em; margin-right: 2px; }
+.theme-liar .card:not(.back) .center-text { font-size: 46px; }
+.theme-liar .card:not(.back) .corner-icon { width: 13px; height: 13px; }
+.theme-liar .card.is-liar .corner-icon { filter: none; }
+.theme-liar .card:not(.back) .oval, .theme-liar .card.any-wild:not(.back) .oval { box-shadow: none; }
+.theme-liar .card.any-wild:not(.back) .oval::before { border-color: #8d8d94; background: radial-gradient(ellipse at 35% 28%, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 70%); }
+.theme-liar .card.any-wild:not(.back) .oval::after { border-color: rgba(255, 255, 255, .45); }
+.theme-liar .card:not(.back) .center-icon.i-updown { transform: rotate(18deg); }
+
+/* library: click a card to zoom */
+.lib-zoom { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .82); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; cursor: zoom-out; }
+.lib-zoom-card { zoom: 3.2; }
+.lib-zoom p { color: #fff; margin: 0; }
+/* Liar's UNO: plain flat coloured cards on the wild four, small cross on the +2, squarer wild corners */
+.theme-liar .card.any-wild:not(.back) { border-radius: 6px; }
+.theme-liar .card:not(.back) .center-text .plus { font-size: .3em; top: -.9em; margin-right: 4px; -webkit-text-stroke: 2px #0b0b0b; }
+.theme-liar .card:not(.back) .center-text { font-family: 'Arial Black', Impact, sans-serif; }
+
+/* --- Liar's UNO fidelity pass: flat oval, thin rims, light edge wear --- */
+.theme-liar .card:not(.back) .oval::before { width: 98%; height: 130%; border-width: 2px; background: none; }
+.theme-liar .card:not(.back) .oval::after { display: none; }
+.theme-liar .card.is-liar:not(.back) .oval::after { display: block; width: 104%; height: 136%; border: 1px dotted rgba(255, 255, 255, .6); }
+.theme-liar .card.is-liar:not(.back) .oval, .theme-liar .card.is-liar:not(.back) .center-text { -webkit-text-stroke: 2px #fff; }
+.theme-liar .card.is-liar:not(.back) .center-icon {
+  filter: drop-shadow(.8px 0 0 #fff) drop-shadow(-.8px 0 0 #fff) drop-shadow(0 .8px 0 #fff) drop-shadow(0 -.8px 0 #fff);
+}
+.theme-liar .card.is-liar:not(.back) .center-icon.i-updown { width: 40px; transform: none; }
+.theme-liar .card.is-liar:not(.back)::before {
+  opacity: .5;
+  -webkit-mask-image: radial-gradient(ellipse 70% 66% at 50% 50%, transparent 0 72%, #000 100%); mask-image: radial-gradient(ellipse 70% 66% at 50% 50%, transparent 0 72%, #000 100%);
+}
+.theme-liar .card:not(.back) .center-text .plus { font-size: .38em; top: -.7em; margin-right: 3px; -webkit-text-stroke: 1px #fff; }
+.theme-liar .card.is-liar:not(.back)::before { opacity: .8; -webkit-mask-image: radial-gradient(ellipse 66% 62% at 50% 50%, rgba(0,0,0,.18) 0 55%, #000 100%); mask-image: radial-gradient(ellipse 66% 62% at 50% 50%, rgba(0,0,0,.18) 0 55%, #000 100%); }
+
+/* --- fidelity pass 2: lighter wear, the + sits left of the 2 --- */
+.theme-liar .card.is-liar:not(.back)::before { opacity: .38; -webkit-mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, transparent 0 78%, #000 100%); mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, transparent 0 78%, #000 100%); }
+.theme-liar .card.is-liar:not(.back) .center-icon.i-updown { width: 42px; }
+
+/* --- fidelity pass 3: wear is a fading of the colour, not speckle --- */
+.theme-liar .card.is-liar:not(.back)::before {
+  opacity: 1; -webkit-mask-image: none; mask-image: none;
+  background-size: 100% 100%, 120px 120px;
+  background-image:
+    radial-gradient(ellipse 75% 70% at 50% 50%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .26) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.2 -.95'/></filter><rect width='120' height='120' filter='url(%23f)' opacity='.55'/></svg>");
+}
+
+/* +2: small plus beside the 2 (as set by the user) */
+.theme-liar .card:not(.back) .center-text .plus { font-size: .7em; margin-right: 0; vertical-align: middle; position: relative; top: -.1em; -webkit-text-stroke: 1px #fff; }
+.theme-liar .card:not(.back) .face-center { line-height: 0; }
+.theme-liar .card.is-liar:not(.back) .center-icon.i-updown { width: 46px; transform: rotate(28deg); }
+
+/* oval stays fully inside the card (it was touching the right edge) */
+.theme-liar .card:not(.back) .oval::before { width: 86%; height: 124%; }
+.theme-liar .card.is-liar:not(.back) .oval::after { width: 92%; height: 130%; }
+
+/* fidelity pass 4: ovals fully inside the card, smaller +2, reverse with its own white outline */
+.theme-liar .card:not(.back) .oval::before { width: 78%; height: 112%; }
+.theme-liar .card.is-liar:not(.back) .oval::after { width: 84%; height: 118%; }
+.theme-liar .card.v-draw2:not(.back) .center-text { font-size: 36px; }
+.theme-liar .card.is-liar:not(.back) .center-icon.i-updown { filter: none; width: 44px; }
+.theme-liar .card.v-draw2:not(.back) .center-text { font-size: 29px; }
+
+/* fidelity pass 5 (from the photo): reverse runs along the "/" diagonal, corner text centred in its ring, 6 and 9 underlined */
+.theme-liar .card.is-liar:not(.back) .center-icon.i-updown { transform: rotate(55deg); width: 50px; }
+.theme-liar .card:not(.back) .corner-icon.i-updown { transform: rotate(55deg); }
+.theme-liar .card.is-liar .corner { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 23px; height: 23px; padding: 0; line-height: 1; text-indent: 0; letter-spacing: 0; }
+.theme-liar .card.is-liar .corner .corner-text { display: block; line-height: 1; margin: 0; padding: 0; transform: translateY(.5px); }
+.theme-liar .card.is-liar .corner.tl { top: 3px; left: 3px; }
+.theme-liar .card.is-liar .corner.br { bottom: 3px; right: 3px; }
+.theme-liar .card.v-6:not(.back) .oval, .theme-liar .card.v-9:not(.back) .oval { text-decoration: underline; text-decoration-thickness: 5px; text-underline-offset: 7px; text-decoration-skip-ink: none; }
+.theme-liar .card.v-6:not(.back) .corner-text, .theme-liar .card.v-9:not(.back) .corner-text { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; text-decoration-skip-ink: none; }
+.theme-liar .card.v-6:not(.back) .oval, .theme-liar .card.v-9:not(.back) .oval { text-decoration-thickness: 4px; text-underline-offset: 2px; text-decoration-color: #fff; }
+.theme-liar .card.is-liar.v-6:not(.back) .oval, .theme-liar .card.is-liar.v-9:not(.back) .oval { text-decoration-color: #0b0b0b; }
+.theme-liar .card:not(.back) .corner-icon.i-updown { width: 15px; height: 15px; }
+
+/* fidelity pass 6: the thick black frame round the card, as in the photo */
+.theme-liar .card:not(.back)::after { display: block; content: ''; position: absolute; inset: 0; border: 4px solid #0b0b0b; border-radius: inherit; z-index: 5; pointer-events: none; background: none; box-shadow: none; opacity: 1; transform: none; }
+.theme-liar .card.is-liar .corner.tl { top: 6px; left: 6px; }
+.theme-liar .card.is-liar .corner.br { bottom: 6px; right: 6px; }
+.theme-liar .card:not(.back) .cb-mark.top { top: 5px; }
+.theme-liar .card:not(.back) .cb-mark.bottom { bottom: 5px; }
+.theme-liar .card:not(.back)::after { border-radius: 8px; inset: -1px; }
+
+/* 6 and 9: a short thick bar snug under the digit, with its own white rim (from the photo) */
+.theme-liar .card.v-6:not(.back) .oval, .theme-liar .card.v-9:not(.back) .oval,
+.theme-liar .card.v-6:not(.back) .corner-text, .theme-liar .card.v-9:not(.back) .corner-text { text-decoration: none; }
+.digit-u { position: relative; display: inline-block; }
+.digit-u::after { content: ''; position: absolute; left: .02em; right: .02em; bottom: -.1em; height: .13em; border-radius: .05em; background: #0b0b0b; box-shadow: 0 0 0 1.5px #fff; }
+.theme-liar .card.is-liar .corner-text.digit-u::after { bottom: -.12em; height: .16em; box-shadow: 0 0 0 .8px #fff; }
+.theme-liar .card:not(.is-liar):not(.back) .digit-u::after { background: #fff; box-shadow: 0 0 0 1.5px #0b0b0b; }
+.digit-u { line-height: .78; }
+.digit-u::after { bottom: -.1em; height: .15em; left: -.02em; right: -.02em; }
+.theme-liar .card.is-liar .corner-text.digit-u { line-height: .85; }
+.theme-liar .card.is-liar .corner-text.digit-u::after { bottom: -.1em; }
+
+/* 6 / 9 bar, v3: the bar is laid out BELOW the digit (flex column), never positioned over it */
+.digit-u { display: inline-flex; flex-direction: column; align-items: center; line-height: .8; position: static; }
+.digit-u::after { position: static; display: block; width: 86%; height: .12em; margin-top: .1em; left: auto; right: auto; bottom: auto; border-radius: .05em; }
+.theme-liar .card.is-liar .corner-text.digit-u { line-height: .9; }
+.theme-liar .card.is-liar .corner-text.digit-u::after { height: 2px; margin-top: 1.5px; width: 90%; box-shadow: 0 0 0 .7px #fff; }
+/* corner text: optical centring inside the ring (the glyphs sit low and to the right of their box) */
+.theme-liar .card.is-liar .corner .corner-text { transform: translate(-1px, -1.4px); }
+.digit-u::after { box-shadow: 0 0 0 1px #fff; }
+
+/* fidelity pass 7: ONE black frame (it was a border plus a second frame inside it) */
+.theme-liar .card:not(.back) { border: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.theme-liar .card.is-liar:not(.back) { box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.theme-liar .card:not(.back)::after { inset: 0; border-width: 6px; border-radius: inherit; }
+.theme-liar .card.is-liar .corner.tl { top: 8px; left: 8px; }
+.theme-liar .card.is-liar .corner.br { bottom: 8px; right: 8px; }
+.theme-liar .card:not(.back) .cb-mark.top { top: 7px; }
+.theme-liar .card:not(.back) .cb-mark.bottom { bottom: 7px; }
+
+/* --- Wild Liar's Challenge, from the photo: flat grey card, faint oval, wide four-colour bubble, small bubbles in the corners (no rings) --- */
+
+/* thinner edge on every card (3px), 1.5px on the wild Liar's */
+.theme-liar .card:not(.back)::after { border-width: 3px; }
+.theme-liar .card.is-liar .corner.tl { top: 5px; left: 5px; }
+.theme-liar .card.is-liar .corner.br { bottom: 5px; right: 5px; }
+.theme-liar .card:not(.back) .cb-mark.top { top: 4px; }
+.theme-liar .card:not(.back) .cb-mark.bottom { bottom: 4px; }
+
+/* ONE thin edge: a real border, with the card colour clipped inside it (no colour fringe outside) */
+.theme-liar .card:not(.back) { border: 3px solid #0b0b0b; background-clip: padding-box; }
+.theme-liar .card:not(.back)::after { display: none; }
+.theme-liar .card.is-liar .corner.tl { top: 3px; left: 3px; }
+.theme-liar .card.is-liar .corner.br { bottom: 3px; right: 3px; }
+.theme-liar .card:not(.back) .cb-mark.top { top: 2px; }
+.theme-liar .card:not(.back) .cb-mark.bottom { bottom: 2px; }
+
+/* edge: 5px black border, the colour clipped inside it */
+.theme-liar .card:not(.back) { border: 4px solid #0b0b0b; background-clip: padding-box; }
+
+/* Wild Liar's Challenge gets the same finish as the Wild Draw Four: same faded wear, same dotted ring, same grey */
+.theme-liar .card.v-wildliar:not(.back)::before { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.theme-liar .card.v-wildliar:not(.back)::before {
+  opacity: 1; -webkit-mask-image: none; mask-image: none;
+  background-size: 100% 100%, 120px 120px;
+  background-image:
+    radial-gradient(ellipse 75% 70% at 50% 50%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .26) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.2 -.95'/></filter><rect width='120' height='120' filter='url(%23f)' opacity='.55'/></svg>");
+}
+.theme-liar .card.v-wildliar:not(.back) .oval::after { display: block; width: 84%; height: 118%; border: 1px dotted rgba(255, 255, 255, .6); }
+
+/* two-character corners (+2, +4) are nudged; single digits are plain centred */
+.theme-liar .card.is-liar .corner .corner-text { transform: none; }
+.theme-liar .card.is-liar .corner .corner-text.pair { transform: translate(-1px, -1.4px); }
+
+/* Liar's Cards: corner marks (numbers, +2, +4, skip, reverse...) are black with a white outline, like the big ones */
+.theme-liar .card.is-liar:not(.back) .corner { color: #0b0b0b; -webkit-text-stroke: 3px #fff; paint-order: stroke fill; text-shadow: none; }
+.theme-liar .card.is-liar:not(.back) .corner-icon {
+  color: #0b0b0b;
+  filter: drop-shadow(.8px 0 0 #fff) drop-shadow(-.8px 0 0 #fff) drop-shadow(0 .8px 0 #fff) drop-shadow(0 -.8px 0 #fff);
+}
+.theme-liar .card.is-liar:not(.back) .corner-icon.i-updown, .theme-liar .card.is-liar:not(.back) .corner-icon.i-wildcards, .theme-liar .card.is-liar:not(.back) .corner-icon.i-bubble { filter: none; }
+
+/* 6 / 9 corner bar: only on the normal cards, not on the Liar's Cards */
+.theme-liar .card.is-liar .corner-text.digit-u::after { display: none; }
+.theme-liar .card:not(.is-liar):not(.back) .corner-text.digit-u { line-height: .9; }
+.theme-liar .card:not(.is-liar):not(.back) .corner-text.digit-u::after { height: 2px; margin-top: 1.5px; width: 90%; background: #fff; box-shadow: 0 0 0 .7px #0b0b0b; }
+
+/* Liar's corner text matches the normal card's size (14px / 900); the ring grows a little to hold it */
+.theme-liar .card.is-liar:not(.back) .corner { font-size: 14px; width: 25px; height: 25px; }
+.theme-liar .card.is-liar:not(.back) .corner.long { font-size: 9px; }
+
+/* Reverse: its outline is now sized like the others (outside-only stroke, same thickness as the numbers / corner text) */
+.theme-liar .card:not(.back) .center-icon.i-updown path, .theme-liar .card:not(.back) .corner-icon.i-updown path { paint-order: stroke; stroke-linejoin: round; }
+.theme-liar .card.is-liar:not(.back) .center-icon.i-updown path { stroke: #fff; stroke-width: 1.6px; }
+.theme-liar .card.is-liar:not(.back) .corner-icon.i-updown path { stroke: #fff; stroke-width: 8px; }
+.theme-liar .card:not(.is-liar):not(.back) .center-icon.i-updown { filter: none; }
+.theme-liar .card:not(.is-liar):not(.back) .center-icon.i-updown path { stroke: #0b0b0b; stroke-width: 2.6px; }
+.theme-liar .card:not(.is-liar):not(.back) .corner-icon.i-updown path { stroke: #0b0b0b; stroke-width: 8px; }
+/* Liar's corner icons (skip, ...) get the same 1.5px outline as the corner text */
+.theme-liar .card.is-liar:not(.back) .corner-icon {
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff);
+}
+.theme-liar .card.is-liar:not(.back) .corner-icon.i-updown, .theme-liar .card.is-liar:not(.back) .corner-icon.i-wildcards, .theme-liar .card.is-liar:not(.back) .corner-icon.i-bubble { filter: none; }
+
+/* Skip on Liar's Cards: the white outline is an underlay (outer rim + thin inner rim), never an offset shadow that fills the ring */
+.theme-liar .card.is-liar:not(.back) .center-icon.i-skip, .theme-liar .card.is-liar:not(.back) .corner-icon.i-skip { filter: none; }
+.theme-liar .card.is-liar:not(.back) .center-icon.i-skip .ol { stroke: #fff; stroke-width: 6.9px; }
+.theme-liar .card.is-liar:not(.back) .corner-icon.i-skip .ol { stroke: #fff; stroke-width: 12px; }
+
+/* ================= Responsive pass: every screen size ================= */
+/* small portrait phones (e.g. 320x568): tighter stack so the hand stays on screen */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px), (max-width: 760px) and (min-height: 521px) and (max-height: 700px) {
+  .topbar { padding: 6px 10px; }
+  .seat .avatar { width: 38px !important; height: 38px !important; }
+  .seat .name-tag { font-size: 12px; padding: 2px 8px; }
+  .seat .count-badge { height: 24px; font-size: 13px; }
+  .opponents { gap: 8px; }
+  .center { margin: 18px 0 18px; gap: 30px; }
+  .ring { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
+  .card, .discard { width: 50px; height: 75px; }
+  .hand { min-height: 100px; }
+  .log { font-size: 11px; margin-bottom: 4px; }
+  .me { padding: 0 6px 8px; }
+}
+/* landscape phones: the full table layout, scaled down so the hand fits without scrolling */
+@media (max-height: 520px) and (orientation: landscape) {
+  .table { --z: .56; zoom: var(--z); height: calc(100dvh / var(--z)); min-height: 0; }
+  .table .topbar { padding: 8px 14px; }
+}
+@media (max-height: 520px) and (min-height: 421px) and (orientation: landscape) { .table { --z: .66; } }
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px), (max-width: 760px) and (min-height: 521px) and (max-height: 700px) {
+  .opponents { gap: 4px; padding: 2px 4px; }
+  .seat, .seat.top, .seat.left, .seat.right { gap: 3px; }
+  .seat .avatar { width: 30px !important; height: 30px !important; border-width: 2px; border-radius: 9px; }
+  .seat .name-tag { font-size: 11px; padding: 2px 6px; }
+  .seat .count-badge { height: 20px; min-width: 20px; font-size: 12px; }
+  .center { margin: 10px 0 10px; }
+  .hand { min-height: 84px; }
+  .log { max-height: 36px; overflow: hidden; }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px), (max-width: 760px) and (min-height: 521px) and (max-height: 700px) {
+  .seat .seat-info { padding: 3px 6px !important; gap: 2px !important; min-width: 0 !important; }
+  .me-avatar .avatar { width: 40px !important; height: 40px !important; }
+  .me-bar { gap: 8px; }
+  .me .seat-info, .me-bar > div:not(.me-id) { padding-top: 2px; padding-bottom: 2px; }
+  .me { padding-bottom: 4px; }
+}
+/* the zoom scales css pixels, but vw units still measure the real window: use the table's own width instead */
+@media (max-height: 520px) and (orientation: landscape) {
+  .arena::before { width: min(88%, 1150px); }
+  .seat.left { left: 14px; }
+  .seat.right { right: 14px; }
+}
+/* library on narrow phones: the mode buttons wrap instead of pushing the page wider, and the zoomed card fits */
+.library .seg.lib-modes { display: flex; flex-wrap: wrap; max-width: 100%; width: 100%; }
+.library .lib-modes button { flex: 0 0 auto; }
+@media (max-width: 420px) { .lib-zoom-card { zoom: 2.4; } .library { padding: 16px 14px 50px; } }
+@media (max-height: 520px) and (orientation: landscape) { .lib-zoom-card { zoom: 2; } }
+/* phones: the right-hand opponent is laid out like the others (avatar above the name), so seats line up evenly */
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
+  .seat.right .seat-head { flex-direction: column; text-align: center; }
+  .seat.right .name-tag { background: none; border-radius: 8px; padding: 2px 8px; }
+  .seat.right .seat-info { align-items: center; }
+}
