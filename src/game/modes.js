@@ -119,11 +119,22 @@ function liarDeck() {
 //   toggle: on/off        choice: pick one of `options` ({ value, label })
 const JUMP_IN = { key: 'jumpIn', type: 'toggle', name: 'Jump-in', text: 'Hold the exact same card as the top card? Play it out of turn.', default: false }
 
+// everyone's starting hand (a setting in Classic and No Mercy)
+const handSizeSetting = (values) => ({
+  key: 'handSize',
+  type: 'choice',
+  name: 'Starting hand',
+  text: 'How many cards everyone is dealt.',
+  options: values.map((v) => ({ value: v, label: String(v) })),
+  default: 7,
+})
+
 export const CLASSIC_SETTINGS = [
   { key: 'stacking', type: 'toggle', name: 'Stacking', text: 'Answer a +2 or +4 with an equal or bigger draw card to pass the penalty on.', default: false },
   { key: 'sevenO', type: 'toggle', name: 'Seven-O', text: '7: swap hands with a player you pick. 0: every hand moves to the next player.', default: false },
   { key: 'drawUntil', type: 'toggle', name: 'Draw until you can play', text: 'No match? Keep drawing until you get a playable card.', default: false },
   JUMP_IN,
+  handSizeSetting([5, 7, 10]),
 ]
 
 const NO_MERCY_SETTINGS = [
@@ -140,18 +151,7 @@ const NO_MERCY_SETTINGS = [
     ],
     default: 25,
   },
-  {
-    key: 'handSize',
-    type: 'choice',
-    name: 'Starting hand',
-    text: 'How many cards everyone is dealt.',
-    options: [
-      { value: 7, label: '7' },
-      { value: 10, label: '10' },
-      { value: 15, label: '15' },
-    ],
-    default: 7,
-  },
+  handSizeSetting([7, 10, 15]),
   JUMP_IN,
 ]
 
@@ -168,6 +168,7 @@ export const MODES = {
   classic: {
     deckSize: 108,
     showcase: [
+      { color: 'red', value: '5' },
       { color: 'red', value: 'skip' },
       { color: 'green', value: 'reverse' },
       { color: 'blue', value: 'draw2' },
@@ -175,16 +176,23 @@ export const MODES = {
       { color: 'wild', value: 'wild4' },
     ],
     points: [
-      'Match the top card by color or by number/symbol.',
+      'Match the top card by color or by number/symbol. First to empty their hand wins.',
+      'No match? Draw as many cards as you like, then play a card or pass.',
       'Wild Draw Four only when you have no card of the current color.',
       'Press UNO! when you are about to play your second-to-last card. Forget, and anyone who hits Catch! in time makes you draw 2.',
     ],
     name: 'Classic',
-    tagline: 'The original 108-card game. Turn on house rules below.',
+    tagline: 'The original 108-card game: match colors and numbers and be first to empty your hand. House rules below.',
     deck: classicDeck,
     players: { min: 2, max: 10 },
     settings: CLASSIC_SETTINGS,
-    rules: (settings = {}) => ({ ...settings }),
+    rules: (settings = {}) => ({
+      stacking: !!settings.stacking,
+      sevenO: !!settings.sevenO,
+      drawUntil: !!settings.drawUntil,
+      jumpIn: !!settings.jumpIn,
+      handSize: settings.handSize ?? 7,
+    }),
     accent: ['#e5383b', '#f2b705', '#22a45d', '#2f6fe4'],
   },
   nomercy: {

@@ -378,7 +378,9 @@ export function newGame(seats, modeKey = 'classic', settings = {}) {
   }
   s.deckSize = s.drawPile.length
 
-  for (let r = 0; r < (s.rules.handSize ?? HAND_SIZE); r++) {
+  // never deal so many cards that the deck can't start a game (e.g. 10 players with a big hand)
+  const handSize = Math.min(s.rules.handSize ?? HAND_SIZE, Math.floor((s.drawPile.length - 8) / seats.length))
+  for (let r = 0; r < handSize; r++) {
     for (let p = 0; p < s.players.length; p++) takeOne(s, p)
   }
 
